@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AboQamar Admin Panel Pro</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+    theme: {
+        extend: {
+            colors: { dark: { 900: '#0f172a', 800: '#1e293b', 700: '#334155', 600: '#475569' }, primary: '#3b82f6', success: '#22c55e', danger: '#ef4444', warning: '#eab308', purple: '#a855f7' },
+            fontFamily: { cairo: ['Cairo', 'sans-serif'] }
+        }
+    }
+}
+</script>
+<style>
+* { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
+body { background: #0f172a; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: translateX(0); } }
+.fade-in { animation: fadeIn 0.4s ease-out; } .slide-in { animation: slideIn 0.3s ease-out; }
+.client-card { transition: all 0.3s ease; border-right: 3px solid transparent; cursor: pointer; }
+.client-card:hover { background: #334155 !important; transform: translateX(-5px); }
+.client-card.unread { background: #1e293b; border-right: 3px solid #ef4444; }
+.client-card.active { background: #334155 !important; border-right: 3px solid #3b82f6; }
+.avatar { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; color: white; flex-shrink: 0; }
+::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-track { background: #0f172a; } ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+.bubble-client { background: #1e293b; border: 1px solid #334155; } .bubble-admin { background: #1e40af; }
+.nav-btn { transition: all 0.3s ease; } .nav-btn:hover { transform: translateX(-5px); } .nav-btn.active { background: #3b82f6; color: white; }
+.search-box { background: #0f172a; border: 1px solid #334155; transition: all 0.3s ease; } .search-box:focus { border-color: #3b82f6; outline: none; }
+.stats-card { transition: all 0.3s ease; } .stats-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+.toast { position: fixed; top: 20px; left: 20px; z-index: 2000; padding: 15px 25px; border-radius: 10px; color: white; font-weight: bold; box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3); transition: all 0.3s ease; display: flex; align-items: center; gap: 10px; }
+.toast.show { transform: translateX(0); opacity: 1; } .toast.hide { transform: translateX(-150%); opacity: 0; }
+.filter-btn { transition: all 0.3s ease; } .filter-btn.active { background: #3b82f6; color: white; }
+.table-row { transition: all 0.2s ease; } .table-row:hover { background: #334155; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+.modal-content { background: #1e293b; border-radius: 15px; padding: 30px; max-width: 600px; width: 90%; border: 1px solid #334155; max-height: 90vh; overflow-y: auto; }
+.badge { position: absolute; top: -5px; left: -5px; background: #ef4444; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+.quick-reply-btn { transition: all 0.2s; white-space: nowrap; } .quick-reply-btn:hover { background: #334155; transform: scale(1.05); }
+</style>
+</head>
+<body class="text-gray-100 min-h-screen flex overflow-hidden">
+
+<aside class="w-80 bg-dark-800 border-l border-dark-700 flex flex-col shadow-2xl z-50">
+    <div class="p-6 border-b border-dark-700 flex items-center gap-3">
+        <div class="w-12 h-12 bg-primary rounded-lg flex items-center justify-center"><i class="fas fa-satellite-dish text-2xl text-white"></i></div>
+        <div><h1 class="text-xl font-bold text-white">AboQamar</h1><p class="text-xs text-gray-400">Admin Panel Pro</p></div>
+    </div>
+    <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+        <button onclick="showSection('dashboard')" class="nav-btn active w-full flex items-center gap-3 px-4 py-3 rounded-lg text-white"><i class="fas fa-chart-pie w-5"></i><span>لوحة التحكم</span></button>
+        <button onclick="showSection('messages')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-700 relative"><i class="fas fa-envelope w-5"></i><span>الرسائل</span><span id="msg-badge" class="badge hidden">0</span></button>
+        <button onclick="showSection('licenses')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-700"><i class="fas fa-key w-5"></i><span>التراخيص</span></button>
+        <button onclick="showSection('softs')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-700"><i class="fas fa-box w-5"></i><span>السوفتات</span></button>
+        <button onclick="showSection('channels')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-700"><i class="fas fa-satellite w-5"></i><span>ملفات القنوات</span></button>
+        <button onclick="showSection('alerts')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-700"><i class="fas fa-bell w-5"></i><span>التنبيهات والسجلات</span></button>
+    </nav>
+    <div class="p-4 border-t border-dark-700">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-success rounded-full flex items-center justify-center"><i class="fas fa-user text-white"></i></div>
+            <div><p class="text-sm font-bold text-white">المهندس أبو قمر</p><p class="text-xs text-gray-400">Admin</p></div>
+        </div>
+    </div>
+</aside>
+
+<main class="flex-1 overflow-y-auto p-8 relative">
+    <div id="toast" class="toast hide"></div>
+
+    <!-- Dashboard -->
+    <section id="dashboard" class="section fade-in">
+        <div class="mb-8 flex justify-between items-center">
+            <div>
+                <h2 class="text-3xl font-bold text-white mb-2">لوحة التحكم</h2>
+                <!-- ✅ الساعة الحية -->
+                <p class="text-xl font-mono text-primary" id="live-clock">جاري التحميل...</p>
+            </div>
+            <button onclick="fetchData()" class="bg-primary hover:bg-blue-600 text-white px-6 py-3 rounded-lg transition font-bold"><i class="fas fa-sync-alt ml-2"></i>تحديث البيانات</button>
+        </div>
+        
+        <!-- ✅ الرسم البياني -->
+        <div class="bg-dark-800 p-6 rounded-xl border border-dark-700 mb-8">
+            <h3 class="text-xl font-bold text-white mb-4"><i class="fas fa-chart-pie ml-2 text-primary"></i>نظرة عامة على النظام</h3>
+            <div class="h-64 w-full flex justify-center">
+                <canvas id="dashboardChart"></canvas>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="stats-card bg-dark-800 p-6 rounded-xl border border-dark-700"><div class="flex items-center justify-between mb-4"><div class="w-12 h-12 bg-primary/20 rounded-lg flex items-center justify-center"><i class="fas fa-users text-primary text-xl"></i></div><span class="text-xs text-gray-400">إجمالي</span></div><h3 class="text-3xl font-bold text-white" id="dash-clients">0</h3><p class="text-sm text-gray-400 mt-2">العملاء النشطين</p></div>
+            <div class="stats-card bg-dark-800 p-6 rounded-xl border border-dark-700"><div class="flex items-center justify-between mb-4"><div class="w-12 h-12 bg-warning/20 rounded-lg flex items-center justify-center"><i class="fas fa-envelope text-warning text-xl"></i></div><span class="text-xs text-gray-400">غير مقروء</span></div><h3 class="text-3xl font-bold text-white" id="dash-msgs">0</h3><p class="text-sm text-gray-400 mt-2">رسائل جديدة</p></div>
+            <div class="stats-card bg-dark-800 p-6 rounded-xl border border-dark-700"><div class="flex items-center justify-between mb-4"><div class="w-12 h-12 bg-success/20 rounded-lg flex items-center justify-center"><i class="fas fa-key text-success text-xl"></i></div><span class="text-xs text-gray-400">نشط</span></div><h3 class="text-3xl font-bold text-white" id="dash-lic">0</h3><p class="text-sm text-gray-400 mt-2">تراخيص مفعلة</p></div>
+            <div class="stats-card bg-dark-800 p-6 rounded-xl border border-dark-700"><div class="flex items-center justify-between mb-4"><div class="w-12 h-12 bg-danger/20 rounded-lg flex items-center justify-center"><i class="fas fa-exclamation-triangle text-danger text-xl"></i></div><span class="text-xs text-gray-400">سينتهي قريباً</span></div><h3 class="text-3xl font-bold text-white" id="dash-expiring">0</h3><p class="text-sm text-gray-400 mt-2">اشتراكات (أقل من 7 أيام)</p></div>
+        </div>
+        <div class="bg-dark-800 rounded-xl border border-dark-700 p-6">
+            <h3 class="text-xl font-bold text-white mb-4"><i class="fas fa-bolt text-warning ml-2"></i>إجراءات سريعة</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button onclick="openBroadcastModal()" class="bg-purple hover:bg-purple-700 text-white p-4 rounded-lg transition text-center border border-purple-500/30"><i class="fas fa-bullhorn text-2xl mb-2"></i><p class="text-sm font-bold">إرسال رسالة جماعية</p></button>
+                <button onclick="showSection('messages')" class="bg-primary hover:bg-blue-600 text-white p-4 rounded-lg transition text-center"><i class="fas fa-envelope text-2xl mb-2"></i><p class="text-sm font-bold">مراجعة الرسائل</p></button>
+                <button onclick="showSection('licenses')" class="bg-success hover:bg-green-600 text-white p-4 rounded-lg transition text-center"><i class="fas fa-plus-circle text-2xl mb-2"></i><p class="text-sm font-bold">توليد أكواد جديدة</p></button>
+                <button onclick="showSection('alerts')" class="bg-warning hover:bg-yellow-600 text-white p-4 rounded-lg transition text-center"><i class="fas fa-history text-2xl mb-2"></i><p class="text-sm font-bold">مراجعة سجل النشاط</p></button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Messages -->
+    <section id="messages" class="section hidden fade-in">
+        <h2 class="text-3xl font-bold text-white mb-6">إدارة المحادثات</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-dark-800 rounded-xl border border-dark-700 overflow-hidden flex flex-col" style="height: 750px;">
+                <div class="bg-dark-700 p-4 border-b border-dark-700">
+                    <div class="flex items-center justify-between mb-3"><span class="font-bold text-white"><i class="fas fa-users ml-2 text-primary"></i>العملاء</span><span class="text-xs text-gray-400" id="clients-count">0 عميل</span></div>
+                    <input type="text" id="client-search" placeholder="🔍 بحث بالاسم / المهنة / الرقم..." class="search-box w-full rounded-lg px-4 py-2 text-white text-sm" oninput="searchClients(this.value)">
+                    <div class="flex gap-2 mt-3">
+                        <button onclick="filterClients('all')" class="filter-btn active flex-1 bg-dark-900 text-gray-300 px-3 py-1.5 rounded text-xs font-bold">الكل</button>
+                        <button onclick="filterClients('unread')" class="filter-btn flex-1 bg-dark-900 text-gray-300 px-3 py-1.5 rounded text-xs font-bold">غير مقروء</button>
+                        <button onclick="filterClients('expiring')" class="filter-btn flex-1 bg-dark-900 text-gray-300 px-3 py-1.5 rounded text-xs font-bold">سينتهي</button>
+                    </div>
+                </div>
+                <div id="clients-list" class="divide-y divide-dark-700 overflow-y-auto flex-1"><p class="p-4 text-gray-500 text-center">جاري تحميل العملاء...</p></div>
+            </div>
+
+            <div class="lg:col-span-2 bg-dark-800 rounded-xl border border-dark-700 flex flex-col" style="height: 750px;">
+                <div class="bg-dark-700 p-4 border-b border-dark-700 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div id="chat-avatar" class="avatar bg-primary"><i class="fas fa-user text-white"></i></div>
+                        <div><span id="current-client" class="font-bold text-white text-lg">اختر عميلاً</span><p class="text-xs text-gray-400" id="client-status">غير متصل</p></div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="showClientDetails()" id="btn-client-details" class="bg-purple hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition font-bold" disabled><i class="fas fa-info-circle ml-1"></i> تفاصيل</button>
+                        <button onclick="deleteClientChat()" id="btn-delete-chat" class="bg-danger hover:bg-red-600 text-white px-4 py-2 rounded-lg transition font-bold" disabled><i class="fas fa-trash-alt ml-1"></i> حذف الشات</button>
+                    </div>
+                </div>
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-dark-900/50"><p class="text-gray-500 text-center mt-20 text-lg">اختر عميلاً من القائمة لبدء المحادثة</p></div>
+
+                <div class="border-t border-dark-700 p-3 bg-dark-800 flex gap-2 overflow-x-auto">
+                    <span class="text-xs text-gray-400 flex items-center px-2 font-bold">ردود سريعة:</span>
+                    <button onclick="insertQuickReply('مرحباً، كيف يمكنني مساعدتك؟')" class="quick-reply-btn bg-dark-700 text-xs text-white px-4 py-2 rounded-full border border-dark-600">مرحباً 👋</button>
+                    <button onclick="insertQuickReply('تم استلام طلبك وجاري العمل عليه.')" class="quick-reply-btn bg-dark-700 text-xs text-white px-4 py-2 rounded-full border border-dark-600">جاري العمل ⚙️</button>
+                    <button onclick="insertQuickReply('شكراً لتواصلك معنا.')" class="quick-reply-btn bg-dark-700 text-xs text-white px-4 py-2 rounded-full border border-dark-600">شكراً لك ❤️</button>
+                </div>
+
+                <div class="border-t border-dark-700 p-4 bg-dark-900">
+                    <div class="flex gap-2">
+                        <button onclick="document.getElementById('file-upload-input').click()" class="bg-dark-700 hover:bg-dark-600 text-gray-300 px-4 py-3 rounded-lg transition" title="إرفاق ملف/صورة/فيديو"><i class="fas fa-paperclip text-xl"></i></button>
+                        <input type="file" id="file-upload-input" class="hidden" onchange="handleFileUpload(this)">
+                        <input type="text" id="reply-input" placeholder="اكتب ردك هنا..." class="flex-1 bg-dark-800 border border-dark-700 rounded-lg px-4 py-3 text-white text-lg" disabled onkeypress="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendReply();}">
+                        <button id="send-reply-btn" onclick="sendReply()" class="bg-primary hover:bg-blue-600 text-white font-bold px-8 py-3 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed text-lg" disabled><i class="fas fa-paper-plane ml-2"></i>إرسال</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Licenses -->
+    <section id="licenses" class="section hidden fade-in">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-bold text-white">إدارة التراخيص</h2>
+            <button onclick="exportLicenses()" class="bg-success hover:bg-green-600 text-white px-6 py-3 rounded-lg transition font-bold shadow-lg"><i class="fas fa-file-csv ml-2"></i>تصدير Excel/CSV</button>
+        </div>
+        <div class="bg-dark-800 p-6 rounded-xl border border-dark-700 mb-8">
+            <h3 class="text-xl font-bold text-primary mb-4"><i class="fas fa-magic ml-2"></i>توليد أكواد جديدة</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <select id="lic-days" class="bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white"><option value="3">3 أيام</option><option value="7">7 أيام</option><option value="30">30 يوم</option><option value="90">90 يوم</option><option value="365">سنة كاملة</option></select>
+                <input type="number" id="lic-quantity" value="1" min="1" max="100" class="bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white" placeholder="الكمية">
+                <button onclick="generateLicense()" class="bg-primary hover:bg-blue-600 text-white font-bold py-3 rounded-lg transition col-span-2 shadow-lg"><i class="fas fa-magic ml-2"></i>توليد الأكواد</button>
+            </div>
+            <div id="gen-code" class="mt-4 hidden"><label class="block text-sm text-gray-400 mb-2 font-bold">الأكواد المولدة:</label><div id="generated-keys" class="bg-dark-900 border border-primary rounded-lg p-4 space-y-2 max-h-60 overflow-y-auto"></div></div>
+        </div>
+        <div class="bg-dark-800 rounded-xl border border-dark-700 overflow-hidden">
+            <div class="bg-dark-700 p-4 font-bold text-white border-b border-dark-700">سجل التراخيص</div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-right">
+                    <thead class="bg-dark-700"><tr><th class="p-4 text-gray-300">الكود</th><th class="p-4 text-gray-300">اسم العميل</th><th class="p-4 text-gray-300">آي دي الجهاز</th><th class="p-4 text-gray-300">الأيام</th><th class="p-4 text-gray-300">الحالة</th><th class="p-4 text-gray-300">تاريخ الانتهاء</th><th class="p-4 text-center text-gray-300">إجراءات</th></tr></thead>
+                    <tbody id="lic-body" class="divide-y divide-dark-700"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Softs -->
+    <section id="softs" class="section hidden fade-in">
+        <h2 class="text-3xl font-bold text-white mb-6">إدارة السوفتات</h2>
+        <div class="bg-dark-800 p-6 rounded-xl border border-dark-700 mb-8">
+            <h3 class="text-xl font-bold text-primary mb-4"><i class="fas fa-upload ml-2"></i>رفع سوفت جديد</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <input type="text" id="soft-name" placeholder="اسم السوفت" class="bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white">
+                <input type="text" id="soft-version" placeholder="الإصدار" class="bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white">
+                <input type="file" id="soft-file" class="bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white">
+                <button onclick="uploadSoft()" class="bg-primary hover:bg-blue-600 text-white font-bold py-3 rounded-lg transition"><i class="fas fa-upload ml-2"></i>رفع</button>
+            </div>
+        </div>
+        <div class="bg-dark-800 rounded-xl border border-dark-700 overflow-hidden">
+            <div class="bg-dark-700 p-4 font-bold text-white border-b border-dark-700">قائمة السوفتات</div>
+            <div class="overflow-x-auto"><table class="w-full text-right"><thead class="bg-dark-700"><tr><th class="p-4 text-gray-300">الاسم</th><th class="p-4 text-gray-300">الإصدار</th><th class="p-4 text-gray-300">تاريخ الرفع</th><th class="p-4 text-center text-gray-300">إجراءات</th></tr></thead><tbody id="softs-body" class="divide-y divide-dark-700"></tbody></table></div>
+        </div>
+    </section>
+
+    <!-- Channels -->
+    <section id="channels" class="section hidden fade-in">
+        <h2 class="text-3xl font-bold text-white mb-6">إدارة ملفات القنوات</h2>
+        <div class="bg-dark-800 p-6 rounded-xl border border-dark-700 mb-8">
+            <h3 class="text-xl font-bold text-primary mb-4"><i class="fas fa-upload ml-2"></i>رفع ملف قناة جديد</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <input type="text" id="channel-name" placeholder="اسم القناة" class="bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white">
+                <input type="text" id="channel-satellite" placeholder="القمر الصناعي" class="bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white">
+                <input type="file" id="channel-file" class="bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white">
+                <button onclick="uploadChannel()" class="bg-primary hover:bg-blue-600 text-white font-bold py-3 rounded-lg transition"><i class="fas fa-upload ml-2"></i>رفع</button>
+            </div>
+        </div>
+        <div class="bg-dark-800 rounded-xl border border-dark-700 overflow-hidden">
+            <div class="bg-dark-700 p-4 font-bold text-white border-b border-dark-700">قائمة ملفات القنوات</div>
+            <div class="overflow-x-auto"><table class="w-full text-right"><thead class="bg-dark-700"><tr><th class="p-4 text-gray-300">الاسم</th><th class="p-4 text-gray-300">القمر</th><th class="p-4 text-gray-300">تاريخ الرفع</th><th class="p-4 text-center text-gray-300">إجراءات</th></tr></thead><tbody id="channels-body" class="divide-y divide-dark-700"></tbody></table></div>
+        </div>
+    </section>
+
+    <!-- Alerts & Logs -->
+    <section id="alerts" class="section hidden fade-in">
+        <h2 class="text-3xl font-bold text-white mb-6">التنبيهات وسجل النشاط</h2>
+        <div class="bg-dark-800 p-6 rounded-xl border border-dark-700 mb-8">
+            <h3 class="text-xl font-bold text-warning mb-4"><i class="fas fa-bell ml-2"></i>إرسال تنبيهات انتهاء الاشتراك</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <select id="alert-days" class="bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white"><option value="1">قبل يوم واحد</option><option value="3" selected>قبل 3 أيام</option><option value="7">قبل 7 أيام</option></select>
+                <button onclick="sendExpirationAlerts()" class="bg-warning hover:bg-yellow-600 text-white font-bold py-3 rounded-lg transition col-span-2 shadow-lg"><i class="fas fa-paper-plane ml-2"></i>إرسال التنبيهات الآن</button>
+            </div>
+            <textarea id="alert-message" rows="3" placeholder="رسالة مخصصة (استخدم {name} و {days})..." class="w-full bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white"></textarea>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-dark-800 rounded-xl border border-dark-700 overflow-hidden"><div class="bg-dark-700 p-4 font-bold text-warning border-b border-dark-700"><i class="fas fa-history ml-2"></i>سجل التنبيهات</div><div class="overflow-x-auto max-h-96 overflow-y-auto"><table class="w-full text-right"><thead class="bg-dark-700 sticky top-0"><tr><th class="p-4 text-gray-300">العميل</th><th class="p-4 text-gray-300">النوع</th><th class="p-4 text-gray-300">التاريخ</th></tr></thead><tbody id="alert-log-body" class="divide-y divide-dark-700"></tbody></table></div></div>
+            <div class="bg-dark-800 rounded-xl border border-dark-700 overflow-hidden"><div class="bg-dark-700 p-4 font-bold text-primary border-b border-dark-700"><i class="fas fa-shield-alt ml-2"></i>سجل نشاط النظام</div><div class="overflow-x-auto max-h-96 overflow-y-auto"><table class="w-full text-right"><thead class="bg-dark-700 sticky top-0"><tr><th class="p-4 text-gray-300">الإجراء</th><th class="p-4 text-gray-300">التفاصيل</th><th class="p-4 text-gray-300">الوقت</th></tr></thead><tbody id="activity-log-body" class="divide-y divide-dark-700"></tbody></table></div></div>
+        </div>
+    </section>
+</main>
+
+<!-- Modals -->
+<div id="client-details-modal" class="modal-overlay hidden">
+    <div class="modal-content">
+        <div class="flex justify-between items-center mb-6 border-b border-dark-700 pb-4"><h3 class="text-2xl font-bold text-white"><i class="fas fa-user-circle ml-2 text-primary"></i>تفاصيل العميل</h3><button onclick="closeModal('client-details-modal')" class="text-gray-400 hover:text-white text-2xl"><i class="fas fa-times"></i></button></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div><label class="block text-sm text-gray-400 mb-1">الاسم</label><input type="text" id="modal-client-name" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-white"></div>
+            <div><label class="block text-sm text-gray-400 mb-1">المهنة</label><input type="text" id="modal-client-job" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-white"></div>
+            <div><label class="block text-sm text-gray-400 mb-1">رقم الهاتف</label><input type="text" id="modal-client-phone" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-white"></div>
+            <div><label class="block text-sm text-gray-400 mb-1">البريد الإلكتروني</label><input type="text" id="modal-client-email" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-white"></div>
+            <div><label class="block text-sm text-gray-400 mb-1">التقييم (1-5)</label><input type="number" id="modal-client-rating" min="0" max="5" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-white"></div>
+            <div><label class="block text-sm text-gray-400 mb-1">حالة التفعيل</label><input type="text" id="modal-client-license" readonly class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-gray-400"></div>
+        </div>
+        <div class="mb-6"><label class="block text-sm text-gray-400 mb-1">ملاحظات</label><textarea id="modal-client-notes" rows="3" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-white"></textarea></div>
+        <div class="mb-6 border-t border-dark-700 pt-4">
+            <div class="flex justify-between items-center mb-3"><h4 class="font-bold text-white"><i class="fas fa-folder-open ml-2 text-warning"></i>الملفات الخاصة</h4><button onclick="document.getElementById('modal-file-upload').click()" class="bg-primary hover:bg-blue-600 text-white text-xs px-3 py-1.5 rounded-lg transition"><i class="fas fa-plus ml-1"></i> إرسال ملف</button><input type="file" id="modal-file-upload" class="hidden" onchange="handleModalFileUpload(this)"></div>
+            <div id="modal-client-files-list" class="bg-dark-900 rounded-lg p-3 max-h-40 overflow-y-auto space-y-2"><p class="text-gray-500 text-sm text-center">جاري التحميل...</p></div>
+        </div>
+        <div class="flex gap-3 justify-end border-t border-dark-700 pt-4">
+            <button onclick="saveClientDetails()" class="bg-success hover:bg-green-600 text-white px-6 py-2 rounded-lg font-bold transition">حفظ</button>
+            <button onclick="blockCurrentClient()" class="bg-warning hover:bg-yellow-600 text-white px-6 py-2 rounded-lg font-bold transition">حظر</button>
+            <button onclick="deleteCurrentClient()" class="bg-danger hover:bg-red-600 text-white px-6 py-2 rounded-lg font-bold transition">حذف نهائياً</button>
+        </div>
+    </div>
+</div>
+
+<div id="extend-modal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 400px;">
+        <h3 class="text-xl font-bold text-white mb-4"><i class="fas fa-clock ml-2 text-primary"></i>تمديد الاشتراك</h3>
+        <input type="number" id="extend-days" value="30" min="1" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white mb-6 text-center text-xl font-bold">
+        <div class="flex gap-2"><button onclick="confirmExtend()" class="flex-1 bg-success hover:bg-green-600 text-white font-bold py-3 rounded-lg transition">تأكيد</button><button onclick="closeModal('extend-modal')" class="flex-1 bg-dark-700 hover:bg-dark-600 text-white font-bold py-3 rounded-lg transition">إلغاء</button></div>
+    </div>
+</div>
+
+<div id="broadcast-modal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 500px;">
+        <h3 class="text-xl font-bold text-purple mb-4"><i class="fas fa-bullhorn ml-2"></i>إرسال رسالة جماعية</h3>
+        <textarea id="broadcast-message" rows="4" placeholder="اكتب الرسالة الجماعية هنا..." class="w-full bg-dark-900 border border-dark-700 rounded-lg px-4 py-3 text-white mb-4"></textarea>
+        <div class="flex gap-2"><button onclick="sendBroadcast()" class="flex-1 bg-purple hover:bg-purple-700 text-white font-bold py-3 rounded-lg transition">إرسال للجميع</button><button onclick="closeModal('broadcast-modal')" class="flex-1 bg-dark-700 hover:bg-dark-600 text-white font-bold py-3 rounded-lg transition">إلغاء</button></div>
+    </div>
+</div>
+
+<script>
+let clientsData = [], messagesData = [], licensesData = [], softsData = [], channelsData = [];
+let currentClient = null, currentFilter = 'all', lastMessageCount = 0, lastReplyAt = '';
+let currentExtendId = null, currentModalClientDevice = null, hasInteracted = false;
+let dashboardChart = null;
+
+document.addEventListener('click', () => { hasInteracted = true; }, { once: true });
+document.addEventListener('keypress', () => { hasInteracted = true; }, { once: true });
+
+function playNotificationSound() {
+    if (hasInteracted) {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.frequency.value = 880; gain.gain.value = 0.1;
+            osc.start();
+            setTimeout(() => { osc.frequency.value = 1100; setTimeout(() => osc.stop(), 150); }, 100);
+        } catch(e) {}
+    }
+}
+
+function showCustomToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerHTML = `<i class="fas fa-bell text-yellow-300 text-xl"></i> <span>${msg}</span>`;
+    t.className = 'toast show bg-dark-800 border border-yellow-500/50';
+    setTimeout(() => t.classList.add('hide'), 4000);
+}
+
+function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    const active = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick').includes(id));
+    if(active) active.classList.add('active');
+    if(id === 'dashboard') updateChart();
+    if(id === 'messages') renderClientsList();
+    if(id === 'licenses') renderLicenses();
+    if(id === 'softs') renderSofts();
+    if(id === 'channels') renderChannels();
+    if(id === 'alerts') { loadAlertLog(); loadActivityLog(); }
+}
+
+function toast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} ml-2"></i> ${msg}`;
+    t.className = `toast show ${type === 'success' ? 'bg-success' : 'bg-danger'}`;
+    setTimeout(() => t.classList.add('hide'), 3000);
+}
+
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+// ✅ الساعة الحية
+function updateLiveClock() {
+    const now = new Date();
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+    document.getElementById('live-clock').innerText = now.toLocaleString('ar-EG', options);
+}
+setInterval(updateLiveClock, 1000);
+updateLiveClock();
+
+async function fetchData() {
+    try {
+        const [statsRes, clientsRes, msgsRes, licsRes] = await Promise.all([fetch('/api/stats'), fetch('/api/clients'), fetch('/api/messages'), fetch('/api/licenses')]);
+        const stats = await statsRes.json();
+        const newClients = await clientsRes.json();
+        const newMsgs = await msgsRes.json();
+        licensesData = await licsRes.json();
+        
+        const oldUnread = messagesData.filter(m => !m.is_read).length;
+        const newUnread = newMsgs.filter(m => !m.is_read).length;
+        
+        // ✅ الإصلاح: إزالة شرط currentClient === null ليظهر التنبيه دائماً
+        if (newUnread > oldUnread) {
+            playNotificationSound();
+            showCustomToast("🔔 رسالة جديدة يا أبا قمر");
+        }
+        
+        clientsData = newClients; messagesData = newMsgs;
+        document.getElementById('dash-clients').innerText = stats.total_clients;
+        document.getElementById('dash-msgs').innerText = stats.unread_messages;
+        document.getElementById('dash-lic').innerText = stats.active_licenses;
+        document.getElementById('dash-expiring').innerText = stats.expiring_licenses;
+        updateUnreadBadge();
+        updateChart();
+        
+        if(!document.getElementById('messages').classList.contains('hidden')) { renderClientsList(); if(currentClient) checkAndUpdateChat(); }
+        if(!document.getElementById('licenses').classList.contains('hidden')) renderLicenses();
+    } catch(e) { console.error("Fetch Error:", e); }
+}
+
+function checkAndUpdateChat() {
+    const clientMsgs = messagesData.filter(m => m.device_name === currentClient);
+    const newCount = clientMsgs.length;
+    const newLastReply = clientMsgs.length > 0 ? clientMsgs[clientMsgs.length-1].replied_at : '';
+    if(newCount !== lastMessageCount || newLastReply !== lastReplyAt) {
+        lastMessageCount = newCount; lastReplyAt = newLastReply;
+        openChat(currentClient, true);
+    }
+}
+
+async function updateUnreadBadge() {
+    try {
+        const r = await fetch('/api/clients/unread/count');
+        const d = await r.json();
+        const b = document.getElementById('msg-badge');
+        if(d.count > 0) { b.innerText = d.count; b.classList.remove('hidden'); } else { b.classList.add('hidden'); }
+    } catch(e) {}
+}
+
+// ✅ الرسم البياني
+function updateChart() {
+    const ctx = document.getElementById('dashboardChart').getContext('2d');
+    const blockedCount = clientsData.filter(c => c.is_blocked === 1).length;
+    
+    if (dashboardChart) dashboardChart.destroy();
+    
+    dashboardChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['عملاء نشطين', 'رسائل غير مقروءة', 'تراخيص تنتهي قريباً', 'عملاء محظورين'],
+            datasets: [{
+                data: [
+                    parseInt(document.getElementById('dash-clients').innerText) || 0,
+                    parseInt(document.getElementById('dash-msgs').innerText) || 0,
+                    parseInt(document.getElementById('dash-expiring').innerText) || 0,
+                    blockedCount
+                ],
+                backgroundColor: ['#3b82f6', '#eab308', '#ef4444', '#475569'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'right', labels: { color: '#f8fafc', font: { family: 'Cairo' } } }
+            }
+        }
+    });
+}
+
+function renderClientsList() {
+    const list = document.getElementById('clients-list'); list.innerHTML = '';
+    let filtered = clientsData;
+    if(currentFilter === 'unread') filtered = clientsData.filter(c => c.unread_count > 0);
+    else if(currentFilter === 'expiring') {
+        const now = new Date();
+        filtered = clientsData.filter(c => c.license_expires && Math.ceil((new Date(c.license_expires) - now)/(1000*60*60*24)) >= 0 && Math.ceil((new Date(c.license_expires) - now)/(1000*60*60*24)) <= 7);
+    }
+    document.getElementById('clients-count').innerText = `${filtered.length} عميل`;
+    if(filtered.length === 0) { list.innerHTML = '<p class="p-4 text-gray-500 text-center">لا يوجد عملاء</p>'; return; }
+    
+    filtered.forEach(c => {
+        const unread = c.unread_count || 0, isActive = currentClient === c.device_name;
+        const div = document.createElement('div');
+        div.className = `client-card p-4 ${unread > 0 ? 'unread' : ''} ${isActive ? 'active' : ''}`;
+        div.onclick = () => openChat(c.device_name);
+        const colors = ['#3b82f6', '#22c55e', '#eab308', '#ef4444', '#a855f7', '#ec4899'];
+        const color = colors[c.device_name.charCodeAt(0) % colors.length];
+        
+        let statusBadge = '';
+        if (c.notes && c.notes.includes('🟡 مسجل جديد')) {
+            statusBadge = `<span class="text-xs text-yellow-400 font-bold ml-2">🟡 مسجل جديد</span>`;
+        } else if(c.license_expires) {
+            const days = Math.ceil((new Date(c.license_expires) - new Date())/(1000*60*60*24));
+            if(days < 0) statusBadge = '<span class="text-xs text-red-400 font-bold">❌ منتهي</span>';
+            else if(days <= 3) statusBadge = `<span class="text-xs text-yellow-400 font-bold">⚠️ ${days} يوم</span>`;
+            else statusBadge = `<span class="text-xs text-green-400 font-bold">✅ ${days} يوم</span>`;
+        } else {
+            statusBadge = '<span class="text-xs text-gray-500">غير مفعل</span>';
+        }
+
+        div.innerHTML = `<div class="flex items-center gap-3"><div class="avatar" style="background: ${color}">${(c.name || c.device_name).charAt(0).toUpperCase()}</div><div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-1"><span class="font-bold text-white truncate">${c.name || c.device_name}</span>${statusBadge}${unread > 0 ? `<span class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">${unread}</span>` : ''}</div><div class="flex items-center gap-3 text-xs text-gray-400 mb-1"><span><i class="fas fa-briefcase ml-1"></i>${c.job || '-'}</span><span><i class="fas fa-phone ml-1"></i>${c.phone || '-'}</span></div></div></div>`;
+        list.appendChild(div);
+    });
+}
+
+function filterClients(filter) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    renderClientsList();
+}
+
+function searchClients(query) {
+    const q = query.toLowerCase();
+    const filtered = clientsData.filter(c => (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q) || (c.job || '').toLowerCase().includes(q));
+    const list = document.getElementById('clients-list'); list.innerHTML = '';
+    if(filtered.length === 0) { list.innerHTML = '<p class="p-4 text-gray-500 text-center">لا نتائج</p>'; return; }
+    filtered.forEach(c => {
+        const unread = c.unread_count || 0, isActive = currentClient === c.device_name;
+        const div = document.createElement('div');
+        div.className = `client-card p-4 ${unread > 0 ? 'unread' : ''} ${isActive ? 'active' : ''}`;
+        div.onclick = () => openChat(c.device_name);
+        const colors = ['#3b82f6', '#22c55e', '#eab308', '#ef4444', '#a855f7', '#ec4899'];
+        div.innerHTML = `<div class="flex items-center gap-3"><div class="avatar" style="background: ${colors[c.device_name.charCodeAt(0) % colors.length]}">${(c.name || c.device_name).charAt(0).toUpperCase()}</div><div class="flex-1"><div class="font-bold text-white">${c.name || c.device_name} ${unread > 0 ? `<span class="bg-red-500 text-xs px-2 rounded-full">${unread}</span>` : ''}</div><div class="text-xs text-gray-400">${c.job || '-'} | ${c.phone || '-'}</div></div></div>`;
+        list.appendChild(div);
+    });
+}
+
+async function openChat(name, preserveScroll = false) {
+    currentClient = name;
+    const client = clientsData.find(c => c.device_name === name);
+    document.getElementById('current-client').innerText = client ? (client.name || name) : name;
+    document.getElementById('client-status').innerText = client ? `${client.job || '-'} | ${client.phone || '-'}` : '';
+    document.getElementById('reply-input').disabled = false;
+    document.getElementById('send-reply-btn').disabled = false;
+    document.getElementById('btn-client-details').disabled = false;
+    document.getElementById('btn-delete-chat').disabled = false;
+    
+    const colors = ['#3b82f6', '#22c55e', '#eab308', '#ef4444', '#a855f7', '#ec4899'];
+    document.getElementById('chat-avatar').style.background = colors[name.charCodeAt(0) % colors.length];
+    document.getElementById('chat-avatar').innerHTML = `<span class="text-white font-bold">${(client ? (client.name || name) : name).charAt(0).toUpperCase()}</span>`;
+    
+    try {
+        await fetch(`/api/messages/client/${name}/read`, { method: 'PUT' });
+        updateUnreadBadge();
+        const r = await fetch('/api/clients'); clientsData = await r.json(); renderClientsList();
+    } catch(e) {}
+    
+    const chat = document.getElementById('chat-messages');
+    const scrollPos = chat.scrollTop;
+    chat.innerHTML = '';
+    const clientMsgs = messagesData.filter(m => m.device_name === name).reverse();
+    lastMessageCount = clientMsgs.length;
+    lastReplyAt = clientMsgs.length > 0 ? clientMsgs[clientMsgs.length-1].replied_at : '';
+    
+    if(clientMsgs.length === 0) { chat.innerHTML = '<p class="text-gray-500 text-center mt-20 text-lg">لا توجد رسائل</p>'; return; }
+    
+    clientMsgs.forEach(msg => {
+        const c = document.createElement('div'); c.className = 'flex justify-start slide-in';
+        let content;
+        
+        if (msg.client_message && msg.client_message.startsWith('[FILE:')) {
+            const fileData = msg.client_message.replace('[FILE:', '').replace(']', '');
+            const parts = fileData.split('|');
+            const fileId = parts[0];
+            const fileName = parts[1] || 'ملف';
+            const fileType = parts[2] || 'ملف';
+            
+            if (fileType === 'صورة') {
+                content = `<div class="cursor-pointer" onclick="window.open('/api/client-files/download/${fileId}', '_blank')"><img src="/api/client-files/download/${fileId}" class="max-w-xs rounded-lg border border-dark-600 mb-2 hover:opacity-90 transition" alt="معاينة"><div class="text-xs text-gray-400 flex items-center gap-1"><i class="fas fa-download"></i> اضغط للتحميل أو المعاينة</div></div>`;
+            } else {
+                const icon = fileType === 'فيديو' ? '🎥' : (fileType.includes('أرشيف') ? '📦' : '📄');
+                content = `<a href="/api/client-files/download/${fileId}" target="_blank" class="flex items-center gap-3 bg-dark-700/50 hover:bg-dark-700 rounded-lg p-3 border border-dark-600 transition"><span class="text-3xl">${icon}</span><div class="flex-1"><div class="text-sm font-bold text-white">تحميل ${fileType}</div><div class="text-xs text-gray-300 mt-1">📄 ${fileName}</div></div><i class="fas fa-download text-primary"></i></a>`;
+            }
+        } else {
+            content = `<div class="text-white text-base">${msg.client_message}</div>`;
+        }
+        
+        c.innerHTML = `<div class="bubble-client rounded-lg p-3 max-w-md"><div class="text-xs text-gray-400 mb-1"><i class="fas fa-user ml-1"></i>${msg.device_name}</div>${content}<div class="flex justify-between items-center mt-2"><div class="text-xs text-gray-500">${new Date(msg.created_at).toLocaleString('ar-EG')}</div><button onclick="deleteMessage(${msg.id})" class="text-danger text-xs hover:text-red-300 px-2"><i class="fas fa-trash"></i></button></div></div>`;
+        chat.appendChild(c);
+        
+        if(msg.is_replied && msg.admin_reply) {
+            const a = document.createElement('div'); a.className = 'flex justify-end slide-in';
+            const autoTag = msg.auto_replied ? '<span class="text-xs text-yellow-300 block mb-1"><i class="fas fa-robot ml-1"></i>(رد تلقائي)</span>' : '';
+            a.innerHTML = `<div class="bubble-admin rounded-lg p-3 max-w-md">${autoTag}<div class="text-xs text-blue-200 mb-1"><i class="fas fa-user-shield ml-1"></i>المهندس أبو قمر</div><div class="text-white text-base">${msg.admin_reply}</div><div class="text-xs text-blue-300 mt-2 text-left">${new Date(msg.replied_at).toLocaleString('ar-EG')}</div></div>`;
+            chat.appendChild(a);
+        } else if (!msg.client_message.startsWith('[FILE:')) {
+            const r = document.createElement('div'); r.className = 'flex justify-end slide-in';
+            r.innerHTML = `<div class="bg-yellow-500/20 border border-yellow-500/50 rounded-lg p-3 max-w-md"><div class="text-xs text-yellow-300 mb-2"><i class="fas fa-reply ml-1"></i>في انتظار ردك</div><div class="flex gap-2"><input type="text" placeholder="اكتب ردك..." class="quick-reply-input flex-1 bg-dark-800 border border-dark-700 rounded px-3 py-2 text-white text-sm" data-id="${msg.id}" onkeypress="if(event.key==='Enter') quickReply(${msg.id}, this)"><button onclick="quickReply(${msg.id}, this.previousElementSibling)" class="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-2 rounded text-sm font-bold"><i class="fas fa-paper-plane"></i></button></div></div>`;
+            chat.appendChild(r);
+        }
+    });
+    if(!preserveScroll) chat.scrollTop = chat.scrollHeight; else chat.scrollTop = scrollPos;
+}
+
+function insertQuickReply(text) { document.getElementById('reply-input').value = text; document.getElementById('reply-input').focus(); }
+
+async function quickReply(id, inputElem) {
+    const reply = inputElem.value.trim();
+    if(!reply) { toast('اكتب الرد أولاً', 'error'); return; }
+    const btn = inputElem.nextElementSibling; btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    try {
+        const r = await fetch(`/api/messages/${id}/reply`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({reply}) });
+        if(r.ok) { toast('✅ تم الرد'); fetchData(); } else toast('❌ فشل', 'error');
+    } catch(e) { toast('❌ خطأ', 'error'); }
+}
+
+async function sendReply() {
+    const inp = document.getElementById('reply-input');
+    const reply = inp.value.trim();
+    if(!reply || !currentClient) { toast('اختر عميلاً واكتب الرد', 'error'); return; }
+    
+    const pendingMsgs = messagesData.filter(m => m.device_name === currentClient && !m.is_replied && !m.client_message.startsWith('[FILE:'));
+    
+    try {
+        let r;
+        if(pendingMsgs.length > 0) {
+            r = await fetch(`/api/messages/${pendingMsgs[0].id}/reply`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({reply}) });
+        } else {
+            r = await fetch('/api/messages/admin', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({device_name: currentClient, reply}) });
+        }
+        
+        if(r.ok) { toast('✅ تم الإرسال بنجاح'); inp.value = ''; fetchData(); } 
+        else { const err = await r.json(); toast('❌ ' + (err.error || 'فشل الإرسال'), 'error'); }
+    } catch(e) { toast('❌ خطأ في الاتصال', 'error'); }
+}
+
+async function deleteMessage(id) {
+    if(!confirm('حذف هذه الرسالة؟')) return;
+    const r = await fetch(`/api/messages/${id}`, { method: 'DELETE' });
+    if(r.ok) { toast('تم الحذف'); fetchData(); }
+}
+
+async function deleteClientChat() {
+    if(!currentClient || !confirm('⚠️ حذف المحادثة بالكامل؟ لا يمكن التراجع.')) return;
+    try {
+        const r = await fetch(`/api/messages/client/${currentClient}`, { method: 'DELETE' });
+        if(r.ok) {
+            toast('✅ تم حذف المحادثة'); currentClient = null;
+            document.getElementById('chat-messages').innerHTML = '<p class="text-gray-500 text-center mt-20 text-lg">اختر عميلاً</p>';
+            document.getElementById('current-client').innerText = 'اختر عميلاً';
+            document.getElementById('reply-input').disabled = true; document.getElementById('send-reply-btn').disabled = true;
+            document.getElementById('btn-client-details').disabled = true; document.getElementById('btn-delete-chat').disabled = true;
+            fetchData();
+        }
+    } catch(e) { toast('❌ خطأ', 'error'); }
+}
+
+// ✅ الإصلاح الجذري لرفع الملفات
+async function handleFileUpload(input) {
+    if(!currentClient) { toast('❌ يرجى اختيار عميل من القائمة أولاً', 'error'); input.value = ''; return; }
+    if(!input.files[0]) return;
+
+    const file = input.files[0];
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('device_name', currentClient);
+
+    toast(`⏳ جاري رفع: ${file.name}...`, 'success');
+
+    try {
+        const r = await fetch('/api/client-files', { method: 'POST', body: fd });
+        const d = await r.json();
+
+        if(r.ok) {
+            toast(`✅ تم إرسال ${d.type} بنجاح`, 'success');
+            fetchData();
+        } else {
+            toast(`❌ فشل الرفع: ${d.error}`, 'error');
+        }
+    } catch(e) {
+        console.error("Upload Error:", e);
+        toast('❌ خطأ في الاتصال بالسيرفر أثناء الرفع', 'error');
+    }
+    input.value = '';
+}
+
+async function showClientDetails() {
+    if(!currentClient) return;
+    const client = clientsData.find(c => c.device_name === currentClient);
+    if(!client) return;
+    currentModalClientDevice = currentClient;
+    document.getElementById('modal-client-name').value = client.name || '';
+    document.getElementById('modal-client-job').value = client.job || '';
+    document.getElementById('modal-client-phone').value = client.phone || '';
+    document.getElementById('modal-client-email').value = client.email || '';
+    document.getElementById('modal-client-rating').value = client.rating || 0;
+    document.getElementById('modal-client-notes').value = client.notes || '';
+    let licText = 'غير مفعل';
+    if(client.license_expires) {
+        const days = Math.ceil((new Date(client.license_expires) - new Date())/(1000*60*60*24));
+        licText = days < 0 ? `منتهي` : `مفعل (${days} يوم)`;
+    }
+    document.getElementById('modal-client-license').value = licText;
+    
+    const filesList = document.getElementById('modal-client-files-list');
+    filesList.innerHTML = '<p class="text-gray-500 text-sm text-center">جاري التحميل...</p>';
+    try {
+        const res = await fetch(`/api/client-files/${currentClient}`);
+        const files = await res.json();
+        filesList.innerHTML = '';
+        if(files.length === 0) filesList.innerHTML = '<p class="text-gray-500 text-sm text-center">لا توجد ملفات</p>';
+        else {
+            files.forEach(f => {
+                const icon = f.file_type === 'صورة' ? 'fa-image text-primary' : (f.file_type === 'فيديو' ? 'fa-video text-danger' : 'fa-file text-warning');
+                filesList.innerHTML += `<div class="flex justify-between items-center bg-dark-800 p-2 rounded border border-dark-700"><div class="flex items-center gap-2"><i class="fas ${icon}"></i><div><div class="text-sm text-white">${f.file_name}</div><div class="text-xs text-gray-500">${f.file_type}</div></div></div><button onclick="deleteClientFile(${f.id})" class="text-danger hover:text-red-400 p-1"><i class="fas fa-trash"></i></button></div>`;
+            });
+        }
+    } catch(e) {}
+    document.getElementById('client-details-modal').classList.remove('hidden');
+}
+
+async function saveClientDetails() {
+    if(!currentModalClientDevice) return;
+    const data = { name: document.getElementById('modal-client-name').value, job: document.getElementById('modal-client-job').value, phone: document.getElementById('modal-client-phone').value, email: document.getElementById('modal-client-email').value, rating: parseInt(document.getElementById('modal-client-rating').value) || 0, notes: document.getElementById('modal-client-notes').value, is_blocked: 0 };
+    try {
+        const r = await fetch(`/api/clients/${currentModalClientDevice}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+        if(r.ok) { toast('✅ تم الحفظ'); closeModal('client-details-modal'); fetchData(); }
+    } catch(e) { toast('❌ خطأ', 'error'); }
+}
+
+async function blockCurrentClient() {
+    if(!currentModalClientDevice || !confirm('حظر هذا العميل؟')) return;
+    const client = clientsData.find(c => c.device_name === currentModalClientDevice);
+    try {
+        const r = await fetch(`/api/clients/${currentModalClientDevice}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ ...client, is_blocked: 1 }) });
+        if(r.ok) { toast('✅ تم الحظر'); closeModal('client-details-modal'); currentClient = null; fetchData(); }
+    } catch(e) { toast('❌ خطأ', 'error'); }
+}
+
+async function deleteCurrentClient() {
+    if(!currentModalClientDevice || !confirm('⚠️ حذف العميل وجميع بياناته نهائياً؟') || !confirm('تأكيد أخير: لا يمكن التراجع!')) return;
+    try {
+        const r = await fetch(`/api/clients/${currentModalClientDevice}`, { method: 'DELETE' });
+        if(r.ok) { toast('✅ تم الحذف نهائياً'); closeModal('client-details-modal'); currentClient = null; fetchData(); }
+    } catch(e) { toast('❌ خطأ', 'error'); }
+}
+
+async function handleModalFileUpload(input) {
+    if(!currentModalClientDevice || !input.files[0]) return;
+    const fd = new FormData(); fd.append('file', input.files[0]); fd.append('device_name', currentModalClientDevice);
+    try {
+        const r = await fetch('/api/client-files', { method: 'POST', body: fd });
+        if(r.ok) { toast('✅ تم الإرسال'); showClientDetails(); fetchData(); } else toast('❌ فشل', 'error');
+    } catch(e) { toast('❌ خطأ', 'error'); }
+    input.value = '';
+}
+
+async function deleteClientFile(id) {
+    if(!confirm('حذف هذا الملف؟')) return;
+    const r = await fetch(`/api/client-files/${id}`, { method: 'DELETE' });
+    if(r.ok) { toast('تم الحذف'); showClientDetails(); }
+}
+
+async function generateLicense() {
+    const days = document.getElementById('lic-days').value, quantity = parseInt(document.getElementById('lic-quantity').value) || 1;
+    try {
+        const r = await fetch('/api/generate-license', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({days: parseInt(days), quantity}) });
+        const d = await r.json();
+        if(r.ok) {
+            document.getElementById('generated-keys').innerHTML = d.license_keys.map(k => `<div class="flex gap-2 items-center bg-dark-800 p-2 rounded border border-dark-700"><code class="flex-1 text-primary font-mono text-sm">${k}</code><button onclick="copyKey('${k}')" class="bg-primary hover:bg-blue-600 text-white px-3 py-1.5 rounded text-xs font-bold"><i class="fas fa-copy ml-1"></i>نسخ</button></div>`).join('');
+            document.getElementById('gen-code').classList.remove('hidden');
+            toast(`✅ تم توليد ${quantity} كود`); fetchData();
+        } else toast('❌ ' + d.error, 'error');
+    } catch(e) { toast('❌ خطأ', 'error'); }
+}
+
+function copyKey(k) { navigator.clipboard.writeText(k).then(() => toast('✅ تم النسخ')); }
+
+function renderLicenses() {
+    const tb = document.getElementById('lic-body'); tb.innerHTML = '';
+    licensesData.forEach(l => {
+        const now = new Date(), exp = l.expires_at ? new Date(l.expires_at) : null;
+        let st, cls;
+        if(!l.is_active) { st = 'غير مفعل'; cls = 'bg-gray-500/20 text-gray-300'; }
+        else if(exp && now > exp) { st = 'منتهي'; cls = 'bg-danger/20 text-danger'; }
+        else if(exp) {
+            const d = Math.ceil((exp-now)/(1000*60*60*24));
+            if(d <= 3) { st = `⚠️ ${d} يوم`; cls = 'bg-warning/20 text-warning'; }
+            else { st = `✅ ${d} يوم`; cls = 'bg-success/20 text-success'; }
+        } else { st = 'مفعل'; cls = 'bg-success/20 text-success'; }
+        
+        tb.innerHTML += `<tr class="table-row">
+            <td class="p-4 font-mono text-sm text-primary font-bold">${l.license_key}</td>
+            <td class="p-4 text-sm">${l.client_name ? `<span class="text-success font-bold flex items-center gap-2"><i class="fas fa-user-check"></i> ${l.client_name}</span>` : '<span class="text-gray-400 flex items-center gap-2"><i class="fas fa-hourglass-start"></i> بانتظار التفعيل</span>'}</td>
+            <td class="p-4 text-sm font-mono text-gray-300">${l.device_id ? `<span class="bg-dark-700 px-2 py-1 rounded text-xs border border-dark-600">${l.device_id}</span>` : '<span class="text-gray-500 text-xs">غير محدد</span>'}</td>
+            <td class="p-4 text-center font-bold text-white">${l.days}</td>
+            <td class="p-4"><span class="${cls} px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit">${st}</span></td>
+            <td class="p-4 text-sm text-gray-300">${l.expires_at ? new Date(l.expires_at).toLocaleString('ar-EG') : '-'}</td>
+            <td class="p-4 text-center flex justify-center gap-2">
+                <button onclick="copyKey('${l.license_key}')" class="text-primary hover:text-blue-400 p-2 bg-dark-700 rounded" title="نسخ"><i class="fas fa-copy"></i></button>
+                ${l.is_active ? `<button onclick="showExtendModal(${l.id})" class="text-success hover:text-green-400 p-2 bg-dark-700 rounded" title="تمديد"><i class="fas fa-clock"></i></button>` : ''}
+                ${l.is_active ? `<button onclick="deactivateLicense(${l.id})" class="text-warning hover:text-yellow-400 p-2 bg-dark-700 rounded" title="تعليق"><i class="fas fa-ban"></i></button>` : ''}
+                <button onclick="deleteLicense(${l.id})" class="text-danger hover:text-red-400 p-2 bg-dark-700 rounded" title="حذف نهائي"><i class="fas fa-trash"></i></button>
+            </td>
+        </tr>`;
+    });
+}
+
+function showExtendModal(id) { currentExtendId = id; document.getElementById('extend-modal').classList.remove('hidden'); }
+
+async function confirmExtend() {
+    const days = parseInt(document.getElementById('extend-days').value);
+    if(!days || days <= 0) { toast('عدد أيام غير صحيح', 'error'); return; }
+    try {
+        const r = await fetch(`/api/licenses/${currentExtendId}/extend`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({days}) });
+        if(r.ok) { toast('✅ تم التمديد'); closeModal('extend-modal'); fetchData(); } else toast('❌ فشل', 'error');
+    } catch(e) { toast('❌ خطأ', 'error'); }
+}
+
+async function deactivateLicense(id) {
+    if(!confirm('إلغاء تفعيل هذا الترخيص؟')) return;
+    const r = await fetch(`/api/licenses/${id}/deactivate`, { method: 'PUT' });
+    if(r.ok) { toast('✅ تم الإلغاء'); fetchData(); }
+}
+
+async function deleteLicense(id) {
+    if(!confirm('⚠️ حذف الترخيص نهائياً؟')) return;
+    const r = await fetch(`/api/licenses/${id}`, { method: 'DELETE' });
+    if(r.ok) { toast('✅ تم الحذف نهائياً'); fetchData(); } else toast('❌ فشل', 'error');
+}
+
+function exportLicenses() { window.open('/api/licenses/export', '_blank'); toast('✅ جاري التحميل'); }
+
+async function sendExpirationAlerts() {
+    const days = document.getElementById('alert-days').value, message = document.getElementById('alert-message').value;
+    if(!confirm(`إرسال تنبيهات خلال ${days} يوم؟`)) return;
+    try {
+        const r = await fetch('/api/send-expiration-alerts', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({days: parseInt(days), message}) });
+        const d = await r.json();
+        if(r.ok) { toast(`✅ ${d.message}`); document.getElementById('alert-message').value = ''; loadAlertLog(); fetchData(); } else toast('❌ ' + d.error, 'error');
+    } catch(e) { toast('❌ خطأ', 'error'); }
+}
+
+async function loadAlertLog() {
+    try {
+        const r = await fetch('/api/alert-log'); const logs = await r.json();
+        const tb = document.getElementById('alert-log-body'); tb.innerHTML = '';
+        if(logs.length === 0) { tb.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-500">لا توجد تنبيهات</td></tr>'; return; }
+        logs.forEach(log => { tb.innerHTML += `<tr class="table-row"><td class="p-4">${log.device_name}</td><td class="p-4"><span class="bg-warning/20 text-warning px-3 py-1 rounded-full text-xs font-bold">${log.alert_type}</span></td><td class="p-4 text-sm text-gray-300">${new Date(log.sent_at).toLocaleString('ar-EG')}</td></tr>`; });
+    } catch(e) {}
+}
+
+async function loadActivityLog() {
+    try {
+        const r = await fetch('/api/activity-log'); const logs = await r.json();
+        const tb = document.getElementById('activity-log-body'); tb.innerHTML = '';
+        if(logs.length === 0) { tb.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-500">لا يوجد نشاط</td></tr>'; return; }
+        logs.forEach(log => { tb.innerHTML += `<tr class="table-row"><td class="p-4 font-bold text-primary">${log.action}</td><td class="p-4 text-sm text-gray-300">${log.details}</td><td class="p-4 text-sm text-gray-500">${new Date(log.created_at).toLocaleString('ar-EG')}</td></tr>`; });
+    } catch(e) {}
+}
+
+function openBroadcastModal() { document.getElementById('broadcast-modal').classList.remove('hidden'); }
+
+async function sendBroadcast() {
+    const msg = document.getElementById('broadcast-message').value.trim();
+    if(!msg) { toast('اكتب الرسالة أولاً', 'error'); return; }
+    if(!confirm(`إرسال إلى ${clientsData.filter(c => !c.is_blocked).length} عميل؟`)) return;
+    try {
+        toast('جاري الإرسال...', 'success');
+        const r = await fetch('/api/broadcast', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: msg}) });
+        const d = await r.json();
+        if(r.ok) { toast(`✅ تم الإرسال إلى ${d.count} عميل`); closeModal('broadcast-modal'); document.getElementById('broadcast-message').value = ''; fetchData(); } else toast('❌ ' + d.error, 'error');
+    } catch(e) { toast('❌ خطأ', 'error'); }
+}
+
+async function renderSofts() {
+    try {
+        const r = await fetch('/api/softs');
+        softsData = await r.json();
+        const tb = document.getElementById('softs-body'); tb.innerHTML = '';
+        softsData.forEach(s => {
+            tb.innerHTML += `<tr class="table-row"><td class="p-4">${s.name}</td><td class="p-4">${s.version || '-'}</td><td class="p-4 text-sm text-gray-300">${new Date(s.created_at).toLocaleString('ar-EG')}</td><td class="p-4 text-center"><button onclick="deleteSoft(${s.id})" class="text-danger hover:text-red-400 p-2 bg-dark-700 rounded"><i class="fas fa-trash"></i></button></td></tr>`;
+        });
+    } catch(e) {}
+}
+
+async function uploadSoft() {
+    const name = document.getElementById('soft-name').value;
+    const version = document.getElementById('soft-version').value;
+    const file = document.getElementById('soft-file').files[0];
+    if(!name || !file) { toast('الاسم والملف مطلوبان', 'error'); return; }
+    const fd = new FormData(); fd.append('name', name); fd.append('version', version); fd.append('file', file);
+    try {
+        const r = await fetch('/api/softs', { method: 'POST', body: fd });
+        if(r.ok) { toast('✅ تم الرفع'); document.getElementById('soft-name').value = ''; document.getElementById('soft-version').value = ''; document.getElementById('soft-file').value = ''; renderSofts(); }
+        else toast('❌ فشل الرفع', 'error');
+    } catch(e) { toast('❌ خطأ', 'error'); }
+}
+
+async function deleteSoft(id) {
+    if(!confirm('حذف هذا السوفت؟')) return;
+    const r = await fetch(`/api/softs/${id}`, { method: 'DELETE' });
+    if(r.ok) { toast('تم الحذف'); renderSofts(); }
+}
+
+async function renderChannels() {
+    try {
+        const r = await fetch('/api/channels');
+        channelsData = await r.json();
+        const tb = document.getElementById('channels-body'); tb.innerHTML = '';
+        channelsData.forEach(c => {
+            tb.innerHTML += `<tr class="table-row"><td class="p-4">${c.name}</td><td class="p-4">${c.satellite || '-'}</td><td class="p-4 text-sm text-gray-300">${new Date(c.created_at).toLocaleString('ar-EG')}</td><td class="p-4 text-center"><button onclick="deleteChannel(${c.id})" class="text-danger hover:text-red-400 p-2 bg-dark-700 rounded"><i class="fas fa-trash"></i></button></td></tr>`;
+        });
+    } catch(e) {}
+}
+
+async function uploadChannel() {
+    const name = document.getElementById('channel-name').value;
+    const satellite = document.getElementById('channel-satellite').value;
+    const file = document.getElementById('channel-file').files[0];
+    if(!name || !file) { toast('الاسم والملف مطلوبان', 'error'); return; }
+    const fd = new FormData(); fd.append('name', name); fd.append('satellite', satellite); fd.append('file', file);
+    try {
+        const r = await fetch('/api/channels', { method: 'POST', body: fd });
+        if(r.ok) { toast('✅ تم الرفع'); document.getElementById('channel-name').value = ''; document.getElementById('channel-satellite').value = ''; document.getElementById('channel-file').value = ''; renderChannels(); }
+        else toast('❌ فشل الرفع', 'error');
+    } catch(e) { toast('❌ خطأ', 'error'); }
+}
+
+async function deleteChannel(id) {
+    if(!confirm('حذف هذا الملف؟')) return;
+    const r = await fetch(`/api/channels/${id}`, { method: 'DELETE' });
+    if(r.ok) { toast('تم الحذف'); renderChannels(); }
+}
+
+setInterval(fetchData, 10000);
+updateTime();
+fetchData();
+</script>
+</body>
+</html>
